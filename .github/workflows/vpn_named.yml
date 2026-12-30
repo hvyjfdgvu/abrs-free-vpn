@@ -16,18 +16,17 @@ jobs:
           curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o /tmp/cloudflared
           chmod +x /tmp/cloudflared
           printf '%s' "$TUNNEL_CREDENTIALS" > /tmp/tunnel.json
-          cat > /tmp/cf.yml <<'EOF'
-tunnel: 1f2df69a-6ccd-4fd5-8ac7-ae2911671c2a
-credentials-file: /tmp/tunnel.json
-protocol: quic
-retries: 10
-ingress:
-  - hostname: rainyuye.com
-    service: http://127.0.0.1:8080
-  - hostname: www.rainyuye.com
-    service: http://127.0.0.1:8080
-  - service: http_status:404
-EOF
+          printf '%s\n' \
+            'tunnel: 1f2df69a-6ccd-4fd5-8ac7-ae2911671c2a' \
+            'credentials-file: /tmp/tunnel.json' \
+            'protocol: quic' \
+            'retries: 10' \
+            'ingress:' \
+            '  - hostname: rainyuye.com' \
+            '    service: http://127.0.0.1:8080' \
+            '  - hostname: www.rainyuye.com' \
+            '    service: http://127.0.0.1:8080' \
+            '  - service: http_status:404' > /tmp/cf.yml
           /tmp/cloudflared tunnel --config /tmp/cf.yml run > /tmp/cf.log 2>&1 &
           sleep 15
           echo "=== HEALTH ==="
@@ -37,5 +36,3 @@ EOF
           echo "=== VPN LOG ==="
           cat /tmp/vpn_8080.log
           sleep 21000
-
-# refreshed index
