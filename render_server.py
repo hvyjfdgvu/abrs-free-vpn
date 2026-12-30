@@ -1,8 +1,12 @@
+import base64
+import hashlib
 import os
 import socket
 import struct
 import threading
 import uuid
+
+WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
 UUID = os.environ.get("VPN_UUID", "cbdb2f26-4890-4033-98af-f81acd6d9a63")
 PORT = int(os.environ.get("PORT", "8080"))
@@ -129,10 +133,17 @@ def handle(conn):
         if line.startswith(b"GET /health"):
             conn.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nOK")
             return
-        if b"Upgrade: websocket" not in req and b"upgrade: websocket" not in req:
+        if b"upgrade: websocket" not in req.lower():
             conn.sendall(b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n")
             return
-        conn.sendall(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n")
+        key = b""
+        for line in req.split(b"\r\n"):
+            if line.lower().startswith(b"sec-websocket-key:"):
+                key = line.split(b":", 1)[1].strip()
+                break
+        accept = base64.b64encode(hashlib.sha1(key + WS_GUID.encode()).digest()).decode()
+        conn.sendall(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n"
+                      "Connection: Upgrade\r\nSec-WebSocket-Accept: %s\r\n\r\n" % accept).encode())
         first = ws_recv(conn)
         uid, cmd, host, port, payload = parse_vless(first)
         if uid.replace("-", "").lower() != UUID.replace("-", "").lower():
