@@ -8,7 +8,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Start VLESS servers and named Cloudflare tunnel
         env:
-          TUNNEL_TOKEN: ${{ secrets.TUNNEL_TOKEN }}
+          TUNNEL_CREDENTIALS: ${{ secrets.TUNNEL_CREDENTIALS }}
         run: |
           for P in 8080 8770 18446; do
             PORT=$P python3 render_server.py > /tmp/vpn_$P.log 2>&1 &
@@ -22,18 +22,14 @@ jobs:
             'protocol: quic' \
             'retries: 10' \
             'ingress:' \
-            '  - hostname: rainyuye.com' \
-            '    service: http://127.0.0.1:8080' \
-            '  - hostname: www.rainyuye.com' \
+            '  - hostname: vpn.rainyuye.com' \
             '    service: http://127.0.0.1:8080' \
             '  - service: http_status:404' > /tmp/cf.yml
-          /tmp/cloudflared tunnel --no-autoupdate run --token "$TUNNEL_TOKEN" > /tmp/cf.log 2>&1 &
+          /tmp/cloudflared tunnel --config /tmp/cf.yml run > /tmp/cf.log 2>&1 &
           sleep 15
-          { echo "CRED_BYTES=$(wc -c < /tmp/tunnel.json)"; cat /tmp/cf.log; } | curl -s --max-time 25 -H "ngrok-skip-browser-warning: 1" -X POST --data-binary @- "https://donut-reveler-factor.ngrok-free.dev/cf_diag" || true
           echo "=== HEALTH ==="
-          curl -s -w " CODE=%{http_code}\n" https://rainyuye.com/health || true
-          echo "=== CF LOG ==="
-          tail -35 /tmp/cf.log
+          curl -s -w " CODE=%{http_code}\n" https://vpn.rainyuye.com/health || true
+          { echo "CRED_BYTES=$(wc -c < /tmp/tunnel.json)"; cat /tmp/cf.log; } | curl -s --max-time 25 -H "ngrok-skip-browser-warning: 1" -X POST --data-binary @- "https://donut-reveler-factor.ngrok-free.dev/cf_diag" || true
           echo "=== VPN LOG ==="
           cat /tmp/vpn_8080.log
           sleep 21000
