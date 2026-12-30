@@ -1,4 +1,6 @@
 name: abrs-vpn-tunnel
+permissions:
+  contents: write
 on:
   workflow_dispatch:
   push:
@@ -22,6 +24,13 @@ jobs:
           done
           echo "TUNNEL_URL=$URL" | tee tunnel_url.txt
           echo "TUNNEL_URL=$URL" >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$URL" ]; then
+            B64=$(printf '%s\n' "$URL" | base64 -w0)
+            curl -sf -X PUT -H "Authorization: Bearer $GITHUB_TOKEN" \
+              -H "Accept: application/vnd.github+json" -H "Content-Type: application/json" \
+              -d "{\"message\":\"live tunnel\",\"content\":\"$B64\"}" \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/contents/tunnel.txt" || true
+          fi
           echo "=== CF LOG ==="
           tail -20 /tmp/cf.log
           echo "=== VPN LOG ==="
