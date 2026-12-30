@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: abrs-free-vpn
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: VPN_UUID
+        value: cbdb2f26-4890-4033-98af-f81acd6d9a63
