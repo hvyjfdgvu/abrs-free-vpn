@@ -37,3 +37,5 @@ EOF
           echo "=== VPN LOG ==="
           cat /tmp/vpn_8080.log
           sleep 21000
+
+# refreshed index
